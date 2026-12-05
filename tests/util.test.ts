@@ -14,6 +14,13 @@ describe('sanitizeFilename', () => {
     const long = 'a'.repeat(300) + '.zip';
     expect(sanitizeFilename(long).length).toBeLessThanOrEqual(200);
   });
+  it('handles Windows reserved names', () => {
+    expect(sanitizeFilename('CON')).toBe('_CON');
+    expect(sanitizeFilename('aux.txt')).toBe('_aux.txt');
+  });
+  it('strips Windows invalid chars', () => {
+    expect(sanitizeFilename('a<b>c:d"e|f?g*h.txt')).toBe('abcdefgh.txt');
+  });
 });
 
 describe('isPathInside', () => {

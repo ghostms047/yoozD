@@ -5,6 +5,30 @@
   "main": "dist-electron/main.js",
   "author": "ghostms047",
   "license": "MIT",
+  "build": {
+    "appId": "com.ghostms047.yoozd",
+    "productName": "yoozD",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": [ "dist/**/*", "dist-electron/**/*", "package.json" ],
+    "extraResources": [],
+    "win": {
+      "target": [ { "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] } ],
+      "icon": "build/icon.png",
+      "artifactName": "yoozD-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": { "artifactName": "yoozD-${version}-portable.${ext}" },
+    "linux": {
+      "target": [ { "target": "AppImage", "arch": ["x64"] } ],
+      "icon": "build/icon.png",
+      "category": "Network"
+    }
+  },
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
     "dev:renderer": "vite",
@@ -12,7 +36,10 @@
     "build": "vite build && tsc -p tsconfig.electron.json",
     "start": "electron .",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pack": "electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run build && electron-builder --linux --x64"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -34,6 +61,7 @@
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
     "electron": "^33.0.0",
+    "electron-builder": "^26.18.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
