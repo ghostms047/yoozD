@@ -1,0 +1,47 @@
+YOOZD PROJECT — CONTINUITY STATUS
+==================================
+
+Task: Phase 2 — Polish core Download UX, browser essentials (find-in-page, zoom, private mode, session restore), YDE runtime + permissions scaffold, security hardening, and unit tests.
+
+Completed work:
+- Security: added electron/util.ts (sanitizeFilename, safeJoin, isPathInside, uniqueFilename); wired into main.ts enqueue + will-download for filename sanitization and conflict handling (append (1), (2)).
+- IPC validation for openFile/openFolder.
+- Download UX: DownloadDetectedDialog component driven by resource:detected with file info and Download/Ignore; wired into App.
+- WebRequest detection made more selective (content-disposition or top-level) to reduce spam.
+- Browser essentials: find-in-page (Ctrl+F) with next/prev/clear, zoom in/out, private tabs (in-memory partition), session restore via localStorage.
+- YDE runtime: electron/extension-runtime.ts with manifest validation, permission model, sandboxed vm execution; IPC extensions:run/permissions/validateManifest; per-extension storage; YDE API (download, tabs, bookmarks, storage, notifications) with permission checks.
+- Extensions page: Run button.
+- Tests: vitest config + tests/util.test.ts (7) + tests/download-engine.test.ts (7) = 14 passing.
+- package.json: test script added.
+
+Relevant files:
+- electron/util.ts, electron/extension-runtime.ts, electron/main.ts, electron/preload.ts, electron/types.ts
+- src/App.tsx, src/store.ts, src/pages/Browser.tsx, src/pages/Extensions.tsx, src/components/DownloadDetectedDialog.tsx, src/types/global.d.ts
+- tests/*, vitest.config.ts
+
+Tests run:
+- tsc --noEmit (renderer) PASS
+- tsc -p tsconfig.electron.json --noEmit PASS
+- vite build PASS
+- vitest run: 14/14 PASS
+
+Known issues:
+- Extension runtime uses Node vm, not a true security boundary; production needs isolated-vm or separate process.
+- Private browsing uses in-memory partition but main session still shared for cookies? acceptable foundation.
+- Segmented download path still not live-tested against large Range-supporting server (httpbin limits).
+- No Windows packaging yet.
+
+Not implemented:
+- Full YDE API coverage (history, pages, network, filesystem) beyond scaffolding.
+- Download integrity verification (checksums), duplicate detection beyond filename conflict.
+- Browser zoom persistence, private window separation at session level.
+- Windows installer/portable build.
+
+Next Claude should:
+- Implement download duplicate detection (URL + size) and checksum verification.
+- Expand YDE API and add extension settings UI.
+- Add integration tests for IPC/main process.
+- Set up electron-builder for Windows packaging.
+- Test real segmented download against a large Range-supporting host.
+
+Commit meaningful progress.
