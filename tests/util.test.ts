@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as path from 'node:path';
 import { sanitizeFilename, safeJoin, uniqueFilename, isPathInside } from '../electron/util';
 
 describe('sanitizeFilename', () => {
@@ -38,7 +39,7 @@ describe('uniqueFilename', () => {
   });
   it('appends counter', () => {
     const seen = new Set(['a.zip', 'a (1).zip']);
-    const exists = (p: string) => seen.has(p.split('/').pop()!);
+    const exists = (p: string) => seen.has(path.basename(p));
     expect(uniqueFilename('/tmp', 'a.zip', exists)).toBe('a (2).zip');
   });
 });
