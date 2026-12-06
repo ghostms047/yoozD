@@ -23,7 +23,7 @@ const pageMap: Record<string, React.ComponentType> = {
 };
 
 export default function App() {
-  const { page, theme, setTheme, setDownloads, setSettings, setExtensions, upsertDownload, pushToast, setClipboardDetected, clipboardDetected, setDetectedDownload } = useStore();
+  const { page, theme, setTheme, setDownloads, setSettings, setExtensions, upsertDownload, pushToast, setClipboardDetected, clipboardDetected, setDetectedDownload, setDetectedResource } = useStore();
 
   useEffect(() => {
     const y = window.yoozD;
@@ -38,6 +38,7 @@ export default function App() {
     offs.push(y.on('download:complete', (d: DownloadItem) => { upsertDownload(d); pushToast({ title: 'Download complete', body: d.filename }); }));
     offs.push(y.on('download:error', ({ item, message }: any) => { upsertDownload(item); pushToast({ title: 'Download failed', body: message }); }));
     offs.push(y.on('download:detected', (d: DownloadItem) => { setDetectedDownload(d); pushToast({ title: 'Download detected', body: d.filename }); }));
+    offs.push(y.on('resource:detected', (r: any) => { setDetectedResource(r); }));
     offs.push(y.on('clipboard:detected', ({ url }: any) => setClipboardDetected(url)));
     return () => offs.forEach(o => o());
   }, []);

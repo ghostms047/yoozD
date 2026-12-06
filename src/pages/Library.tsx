@@ -25,7 +25,7 @@ export default function Library() {
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input className="input pl-9" placeholder="Search..." value={query} onChange={e => setQuery(e.target.value)} />
+            <input className="input pl-10" placeholder="Search..." value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <select className="input w-32" value={sort} onChange={e => setSort(e.target.value as any)}>
             <option value="date">Date</option>

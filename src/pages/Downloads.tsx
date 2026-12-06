@@ -33,7 +33,7 @@ export default function Downloads() {
         <div className="flex flex-wrap gap-2 items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input className="input pl-9" placeholder="Search downloads..." value={query} onChange={e => setQuery(e.target.value)} />
+            <input className="input pl-10" placeholder="Search downloads..." value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <div className="flex gap-1">
             {(['all','active','completed','failed','paused'] as const).map(f => (
