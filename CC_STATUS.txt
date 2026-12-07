@@ -126,11 +126,17 @@ BUILD:
 - The Electron GUI was not launched in this environment (no display), so popup
   focus/positioning and permission prompts were not visually verified.
 
-GITHUB ACTIONS:
-- .github/workflows/windows-build.yml builds the NSIS installer on
-  windows-latest and publishes ONLY the raw .exe to release tag v0.2.0.
-  Filename lookup is version-independent (release/yoozD-*-setup.exe).
-- Workflow run status: see the commit pushed with this file.
+GITHUB ACTIONS (verified):
+- Commit 6eb6c09b2d012849e0e45dbe4042d0cd0931bd31
+- "Build" (Linux AppImage) run 47826668634: SUCCESS
+- "Windows Installer" run 47826668473: SUCCESS
+- Release tag: v0.2.0
+  https://github.com/ghostms047/yoozD/releases/tag/v0.2.0
+- Direct installer:
+  https://github.com/ghostms047/yoozD/releases/download/v0.2.0/yoozD-0.2.0-setup.exe
+- Asset verified anonymously: yoozD-0.2.0-setup.exe, 90,315,821 bytes,
+  HTTP 200, PE32 executable (GUI) Intel 80386, Nullsoft Installer
+  self-extracting archive — a raw .exe, not a ZIP. Only asset on the release.
 
 KNOWN ISSUES:
 - Installer is unsigned; Windows SmartScreen will warn ("More info -> Run
@@ -144,6 +150,6 @@ KNOWN ISSUES:
 - Downloads list "Bookmarks/History" pages remain placeholders (pre-existing).
 
 NEXT STEP:
-- Wait for the GitHub Actions "Windows Installer" run for this commit and
-  confirm the v0.2.0 release asset is the raw .exe, then install on Windows to
-  verify the popup windows, permission prompts and Mooshtaba indicator.
+- Install yoozD-0.2.0-setup.exe on Windows (More info -> Run anyway) and verify
+  the GUI behaviours that cannot run here: extension popup focus/positioning,
+  permission prompts, the 🛡 Mooshtaba indicator and adaptive connection ramp.

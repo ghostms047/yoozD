@@ -58,7 +58,7 @@ export default function Downloads() {
   );
 }
 
-function DownloadCard({ item, act, upsert }: any) {
+const DownloadCard = React.memo(function DownloadCard({ item, act, upsert }: any) {
   const pct = item.totalSize > 0 ? Math.min(100, (item.downloadedSize / item.totalSize) * 100) : 0;
   return (
     <div className="card p-4">
@@ -101,7 +101,7 @@ function DownloadCard({ item, act, upsert }: any) {
       </div>
     </div>
   );
-}
+});
 
 function statusColor(s: string) {
   if (s === 'completed') return 'bg-green-500/20 text-green-400';
