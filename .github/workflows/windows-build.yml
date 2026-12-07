@@ -1,0 +1,69 @@
+name: Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-installer:
+    name: Windows installer (NSIS)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build installer
+        run: npm run dist:win
+
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $installer = "release/yoozD-0.1.0-setup.exe"
+          if (-not (Test-Path $installer)) {
+            Write-Error "Installer not found at $installer"
+            exit 1
+          }
+          Get-Item $installer | Format-List Name, Length
+          $dest = "dist/yoozD-0.1.0-setup.exe"
+          Copy-Item $installer $dest -Force
+          if (-not (Test-Path $dest)) {
+            Write-Error "Installer not found at $dest"
+            exit 1
+          }
+          Get-Item $dest | Format-List Name, Length
+
+      - name: Publish installer to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: v0.1.0-build2
+          name: yoozD v0.1.0 (build 2)
+          body: |
+            Windows installer for yoozD v0.1.0 (build 2).
+
+            Direct download: yoozD-0.1.0-setup.exe
+          files: dist/yoozD-0.1.0-setup.exe
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
