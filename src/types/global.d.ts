@@ -1,4 +1,4 @@
-import type { DownloadItem, Settings, InstalledExtension } from '../../electron/types';
+import type { DownloadItem, Settings, InstalledExtension, RiskLevel } from '../../electron/types';
 
 export {};
 
@@ -18,8 +18,15 @@ declare global {
         chooseSavePath: (filename: string) => Promise<string | null>;
       };
       settings: { get: () => Promise<Settings>; set: (s: any) => Promise<Settings> };
-      tabs: { create: (opts?: any) => Promise<any> };
+      tabs: {
+        create: (opts?: any) => Promise<{ id: string; url: string }>;
+        sync: (tabs: { id: string; url: string; title: string }[]) => Promise<boolean>;
+      };
       app: { openExternal: (u: string) => Promise<boolean>; getDownloadsPath: () => Promise<string>; getVersion: () => Promise<string> };
+      privacy: {
+        clear: (opts: { cookies?: boolean; cache?: boolean; siteData?: boolean; browsingData?: boolean }) => Promise<boolean>;
+        info: () => Promise<{ cacheBytes: number }>;
+      };
       extensions: {
         list: () => Promise<InstalledExtension[]>;
         install: (p: string) => Promise<InstalledExtension | null>;
@@ -28,8 +35,13 @@ declare global {
         run: (id: string) => Promise<{ ok: boolean; error?: string }>;
         permissions: () => Promise<string[]>;
         validateManifest: (m: any) => Promise<{ ok: boolean; errors: string[] }>;
+        openPopup: (req: { id: string; anchor?: { x: number; y: number; width: number; height: number } }) => Promise<{ ok: boolean; error?: string }>;
+        getGrants: (id: string) => Promise<string[]>;
+        setGrants: (id: string, perms: string[]) => Promise<boolean>;
       };
       on: (channel: string, cb: (...args: any[]) => void) => () => void;
     };
   }
 }
+
+export type { RiskLevel };

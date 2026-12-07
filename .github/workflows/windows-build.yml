@@ -39,14 +39,15 @@ jobs:
       - name: Verify installer
         shell: pwsh
         run: |
-          $installer = "release/yoozD-0.1.0-setup.exe"
-          if (-not (Test-Path $installer)) {
-            Write-Error "Installer not found at $installer"
+          $installer = Get-ChildItem -Path release -Filter "yoozD-*-setup.exe" -File | Select-Object -First 1
+          if (-not $installer) {
+            Write-Error "Installer not found in release/"
             exit 1
           }
-          Get-Item $installer | Format-List Name, Length
-          $dest = "dist/yoozD-0.1.0-setup.exe"
-          Copy-Item $installer $dest -Force
+          Get-Item $installer.FullName | Format-List Name, Length
+          $dest = Join-Path "dist" $installer.Name
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item $installer.FullName $dest -Force
           if (-not (Test-Path $dest)) {
             Write-Error "Installer not found at $dest"
             exit 1
@@ -57,13 +58,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: v0.1.0-build2
-          name: yoozD v0.1.0 (build 2)
+          tag_name: v0.2.0
+          name: yoozD v0.2.0
           body: |
-            Windows installer for yoozD v0.1.0 (build 2).
+            Windows installer for yoozD v0.2.0.
 
-            Direct download: yoozD-0.1.0-setup.exe
-          files: dist/yoozD-0.1.0-setup.exe
+            Includes the filename/extension fix, Mooshtaba security mode,
+            extension popup windows and adaptive download speed.
+
+            Direct download: yoozD-0.2.0-setup.exe
+          files: dist/*.exe
           fail_on_unmatched_files: true
           draft: false
           prerelease: false

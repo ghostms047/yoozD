@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
-import { ArrowLeft, ArrowRight, RotateCw, Plus, X, Search, Globe, ZoomIn, ZoomOut, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCw, Plus, X, Search, Globe, ZoomIn, ZoomOut, Lock, Puzzle } from 'lucide-react';
 
 const SEARCH_ENGINES: Record<string, string> = {
   google: 'https://www.google.com/search?q=',
@@ -32,7 +32,7 @@ function resolveInput(input: string, engine: string): string {
 const SESSION_KEY = 'yoozD.browserSession';
 
 export default function Browser() {
-  const { tabs, activeTabId, addTab, removeTab, setActiveTab, updateTab, settings } = useStore();
+  const { tabs, activeTabId, addTab, removeTab, setActiveTab, updateTab, settings, extensions, pushToast } = useStore();
   const [input, setInput] = useState('');
   const [findOpen, setFindOpen] = useState(false);
   const [findText, setFindText] = useState('');
@@ -63,6 +63,25 @@ export default function Browser() {
       localStorage.setItem(SESSION_KEY, JSON.stringify(tabs.map(t => ({ url: t.url, title: t.title, isPrivate: t.isPrivate }))));
     } catch {}
   }, [tabs]);
+
+  // keep the main-process tab registry in sync (used by extension APIs)
+  useEffect(() => {
+    window.yoozD.tabs.sync(tabs.map(t => ({ id: t.id, url: t.url, title: t.title }))).catch(() => {});
+  }, [tabs]);
+
+  const openExtPopup = async (id: string, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const res = await window.yoozD.extensions.openPopup({
+      id,
+      anchor: {
+        x: Math.round(window.screenX + r.left),
+        y: Math.round(window.screenY + r.top),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+      },
+    });
+    if (!res.ok) pushToast({ title: 'Popup unavailable', body: res.error });
+  };
 
   const activeTab = tabs.find(t => t.id === activeTabId);
 
@@ -155,6 +174,16 @@ export default function Browser() {
         </div>
         <button className="btn btn-ghost p-2" title="Zoom out" onClick={() => applyZoom(-0.5)}><ZoomOut size={16} /></button>
         <button className="btn btn-ghost p-2" title="Zoom in" onClick={() => applyZoom(0.5)}><ZoomIn size={16} /></button>
+        {extensions.filter(e => e.enabled && e.manifest.ui?.popup).map(e => (
+          <button
+            key={e.id}
+            className="btn btn-ghost p-2"
+            title={`${e.manifest.name} — extension popup`}
+            onClick={(ev) => openExtPopup(e.id, ev.currentTarget)}
+          >
+            <Puzzle size={16} />
+          </button>
+        ))}
         <button className="btn btn-ghost p-2" title="Private tab" onClick={() => newTab('https://www.google.com', true)}><Lock size={16} /></button>
         <button className="btn btn-primary px-3 py-1.5" onClick={() => newTab()}>New Tab</button>
       </div>

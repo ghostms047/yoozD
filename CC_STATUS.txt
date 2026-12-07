@@ -1,58 +1,149 @@
 PHASE:
-Phase 4 — Windows Installer Release (direct .exe, no ZIP artifact)
+Phase 5 — Filename Fix + Mooshtaba Security + Smart Speed + Extension Mini Windows
+Version: 0.2.0
 
-LATEST RESULT (verified):
-- Workflow: "Windows Installer" (.github/workflows/windows-build.yml)
-- Trigger commit: 7253eed20d685d49daa5728e77a6a32455cb1bc0
-- Workflow run: 47743937845 — SUCCESS
-- Release tag: v0.1.0-build2
-- Release URL: https://github.com/ghostms047/yoozD/releases/tag/v0.1.0-build2
-- Direct installer download:
-  https://github.com/ghostms047/yoozD/releases/download/v0.1.0-build2/yoozD-0.1.0-setup.exe
+TASK:
+1. Fix downloads losing their filename/extension; resolve names from
+   Content-Disposition -> Electron filename -> URL -> MIME -> fallback.
+2. Add a real hardened security mode ("Mooshtaba") with Electron permission
+   handlers, sandboxing, navigation and popup restrictions.
+3. Add Chrome-style extension popup windows (mini windows) with isolated
+   resources and permission-checked YDE APIs.
+4. Make the download engine adapt connection count to real throughput.
 
-VERIFIED ARTIFACT:
-- Asset name: yoozD-0.1.0-setup.exe
-- Size: 90,293,636 bytes (~86.1 MiB)
-- Content-Type: application/x-msdos-program
-- Downloaded anonymously: HTTP 200
-- File signature: PE32 executable (GUI) Intel 80386, for MS Windows,
-  Nullsoft Installer self-extracting archive — i.e. a raw .exe, NOT a ZIP.
-- Attached directly to the GitHub Release as the only asset.
+FILES CHANGED:
+- electron/filename.ts             (new) filename resolution, CD parsing, MIME map
+- electron/security.ts             (new) permissions, navigation, popup bounds,
+                                   resource isolation, download risk, grants
+- electron/popup-preload.ts        (new) sandboxed YDE API bridge for popups
+- electron/util.ts                 re-exports filename helpers, hardened safeJoin
+- electron/types.ts                securityMode, risk fields, ui.popup, grants
+- electron/download-engine.ts      adaptive connections, range probing, retries,
+                                   progress throttling, size verification, timeout
+- electron/extension-runtime.ts    popup manifest validation, storage isolation,
+                                   effective permissions for standard/Mooshtaba
+- electron/main.ts                 security wiring, IPC sender validation, webview
+                                   hardening, popup windows/protocol, privacy APIs,
+                                   filename resolution, zip-slip protection
+- electron/preload.ts              popup/privacy/tab-sync/grants APIs
+- src/types/global.d.ts            typings for the new APIs
+- src/store.ts                     detected resource risk type
+- src/App.tsx                      extension tab creation + notifications
+- src/components/Sidebar.tsx       🛡 Mooshtaba indicator (mode-driven)
+- src/components/DownloadDetectedDialog.tsx  risk warning + safe filename flow
+- src/pages/Settings.tsx           security mode, protections, privacy clearing
+- src/pages/Browser.tsx            extension toolbar icons, popup launch, tab sync
+- src/pages/Extensions.tsx         permissions UI, popup badge/launch
+- src/pages/Downloads.tsx          download risk badges
+- tests/filename.test.ts           (new) 27 tests
+- tests/security.test.ts           (new) 20 tests
+- tests/util.test.ts               basename behaviour for "a\\b.exe"
+- tests/download-engine.test.ts    adaptive growth/backoff, initial sizing, probe
+- tests/extension-runtime.test.ts  manifest, popup, storage, runtime permissions
+- .github/workflows/windows-build.yml  publish v0.2.0 raw installer
+- package.json                     version 0.2.0
 
-WHAT WAS CHANGED:
-- Added .github/workflows/windows-build.yml ("Windows Installer"):
-  - Runs on windows-latest for pushes and workflow_dispatch.
-  - npm ci, npm run typecheck, npm test, then npm run dist:win.
-  - Verifies release/yoozD-0.1.0-setup.exe, copies it to dist/yoozD-0.1.0-setup.exe,
-    then publishes ONLY that raw .exe via softprops/action-gh-release@v2
-    with tag_name v0.1.0-build2 and permissions: contents: write.
-  - Does NOT use actions/upload-artifact for the Windows build.
-- .github/workflows/build.yml:
-  - Removed the Windows job that produced the ZIP artifact ("yoozD-windows").
-  - Removed the old tag-only release job that bundled multiple artifacts.
-  - Kept the Linux AppImage job, typecheck and tests.
-- package.json:
-  - dist:win changed to:
-    "npm run build && electron-builder --win nsis --x64 --publish never"
-  - Builds only the NSIS installer and disables electron-builder auto-publish
-    (the cause of the first failed attempt in the new workflow).
+IMPLEMENTATION:
+Filename:
+- resolveFilename() uses CD -> Electron filename -> URL pathname -> MIME ->
+  fallback; if the chosen name has no extension it infers one from an
+  unambiguous MIME type, or salvages the extension from a lower-priority source
+  with the same stem. application/octet-stream never invents an extension.
+- parseContentDisposition() supports filename="..." (quoted/percent-encoded)
+  and RFC 5987 filename*=UTF-8''....
+- sanitizeFilename() strips traversal/separators/control/Windows-invalid chars,
+  neutralizes CON/PRN/AUX/NUL/COM1-9/LPT1-9, keeps the extension, and truncates
+  the stem (never the extension) to 200 chars.
+- uniqueFilename() keeps the extension: file.zip -> file (1).zip.
+- Downloads are named before enqueueing using a short HEAD/range probe, and
+  will-download uses Electron's filename + MIME + URL.
 
-WHY THE FIRST ATTEMPT FAILED:
-- The new workflow called `npm run dist:win` while that script omitted
-  `--publish never`. electron-builder then attempted auto-publish and exited 1.
-  The previous known-good CI job used `--publish never`. Adding it fixed the build.
+Security (Mooshtaba):
+- securityMode setting ("standard" | "mooshtaba"), default standard, visible in
+  Settings with a plain-language list of actual protections.
+- Real Electron handlers on every browser session (default, persist:yoozD, tmp,
+  popups): setPermissionRequestHandler, setPermissionCheckHandler,
+  setDevicePermissionHandler. Standard allows media/notifications/fullscreen/
+  clipboard-sanitized-write/pointerLock; Mooshtaba allows only fullscreen.
+  clipboard-read is always denied.
+- Main window runs with contextIsolation: true, nodeIntegration: false,
+  sandbox: true. Webviews get preload removed, nodeIntegration false,
+  contextIsolation true, sandbox true via will-attach-webview; Mooshtaba also
+  strips allowpopups.
+- Navigation allowlist: http:, https:, about:blank only. javascript:, file:,
+  data:, devtools:, chrome: are blocked for will-navigate/will-redirect.
+- setWindowOpenHandler: unsafe protocols denied; Mooshtaba blocks popups and
+  opens safe links in the system browser; standard allows hardened sandboxed
+  child windows for http(s) only.
+- All renderer IPC handlers validate the sender webContents + frame URL; popup
+  IPC validates the sender window is a registered popup on yoozd-ext://.
+- Extension popups load through a yoozd-ext:// protocol handler that serves only
+  files inside that extension's folder, with CSP, nosniff and no-store headers.
+- Popups: sandbox true, contextIsolation true, nodeIntegration false, no
+  webview, no devtools in Mooshtaba, strict CSP, close on blur/outside click,
+  clamped 240-800 x 200-720, positioned inside the display work area.
+- Extension storage is per-extension (extensions/<id>/storage.json) with ID
+  validation and path-escape rejection.
+- Mooshtaba requires explicit per-permission grants; grants are stored in
+  ext-grants.json and editable from the Extensions page.
+- Clipboard monitoring is forced off when switching to Mooshtaba and never runs
+  in that mode; clipboard contents are never logged.
+- Download risk classification (extension, MIME, double extension, mismatch)
+  shows a warning dialog with reasons and requires an explicit "Download
+  anyway"; nothing is ever opened/executed automatically.
+- Privacy controls clear cookies, cache, site data or all browsing data across
+  sessions on demand only.
+- Zip extraction now rejects archive entries that escape the extension folder.
 
-CHECKS PASSED:
+Smart speed:
+- Initial connections come from file size and Range support: 1 (<2MB), 4
+  (<8MB), 8 (<64MB), 16 (<512MB), 32 (large), capped by the user's max
+  connections setting (hard ceiling 64).
+- One connection when the server has no Range support or the size is unknown.
+- The connection window ramps 1 -> 4 -> 8 -> 16 -> 32 -> 64 only while
+  measured throughput improves by >8%; a >10% drop after an increase reverts
+  and sets a hard ceiling; HTTP 429/503 or repeated errors back off and set a
+  ceiling. Segments retry with exponential backoff (3 attempts), 30s stall
+  timeout, and progress events are throttled to 150ms with 1s disk persistence.
+- Size verification after completion; incomplete downloads fail instead of
+  reporting success.
+
+TESTS:
 - npm run typecheck: PASS
-- npm test: 21/21 PASS
-- npm run build (renderer + electron): PASS
-- GitHub Actions Windows job: PASS (all steps)
-- Installer uploaded and downloadable: PASS (raw .exe)
+- npm test: 88/88 PASS (5 files)
+- New coverage: extension preservation (mp4/zip/pdf/exe/Unicode), CD
+  filename/filename*, MIME fallback, octet-stream ambiguity, duplicates,
+  traversal, reserved names, long names, permissions in both modes, navigation
+  allowlist, popup sizing/bounds/multi-monitor, resource isolation/traversal,
+  manifest + popup validation, storage isolation, runtime permission denial,
+  adaptive growth/backoff, initial connection sizing, probe protocol rejection,
+  download risk classification, IPC renderer URL trust.
 
-REMAINING ISSUES:
-- Installer is unsigned; Windows SmartScreen will show a warning
-  ("More info → Run anyway").
-- Portable EXE and AppImage are intentionally not attached to this release.
-- The helper branch "v0.1.0" (created by an earlier tag-push attempt) can be
-  deleted in the GitHub UI if not needed.
-- App has not been run/installed on a real Windows machine from this environment.
+BUILD:
+- npm ci: PASS
+- npm run build (vite + tsc electron): PASS
+- Linux packaging not run locally (electron-builder targets only AppImage).
+- The Electron GUI was not launched in this environment (no display), so popup
+  focus/positioning and permission prompts were not visually verified.
+
+GITHUB ACTIONS:
+- .github/workflows/windows-build.yml builds the NSIS installer on
+  windows-latest and publishes ONLY the raw .exe to release tag v0.2.0.
+  Filename lookup is version-independent (release/yoozD-*-setup.exe).
+- Workflow run status: see the commit pushed with this file.
+
+KNOWN ISSUES:
+- Installer is unsigned; Windows SmartScreen will warn ("More info -> Run
+  anyway").
+- Mooshtaba is a strict profile, not a claim of being more secure than any
+  specific browser; only enforceable controls are implemented.
+- Global speed limit setting exists but is not enforced by the engine yet
+  (pre-existing, unchanged in this phase).
+- Extension popups close on blur, which also closes them when the extension
+  icon is clicked again.
+- Downloads list "Bookmarks/History" pages remain placeholders (pre-existing).
+
+NEXT STEP:
+- Wait for the GitHub Actions "Windows Installer" run for this commit and
+  confirm the v0.2.0 release asset is the raw .exe, then install on Windows to
+  verify the popup windows, permission prompts and Mooshtaba indicator.

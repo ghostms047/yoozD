@@ -23,7 +23,7 @@ const pageMap: Record<string, React.ComponentType> = {
 };
 
 export default function App() {
-  const { page, theme, setTheme, setDownloads, setSettings, setExtensions, upsertDownload, pushToast, setClipboardDetected, clipboardDetected, setDetectedDownload, setDetectedResource } = useStore();
+  const { page, theme, setTheme, setDownloads, setSettings, setExtensions, upsertDownload, pushToast, setClipboardDetected, clipboardDetected, setDetectedDownload, setDetectedResource, addTab, setPage } = useStore();
 
   useEffect(() => {
     const y = window.yoozD;
@@ -40,6 +40,12 @@ export default function App() {
     offs.push(y.on('download:detected', (d: DownloadItem) => { setDetectedDownload(d); pushToast({ title: 'Download detected', body: d.filename }); }));
     offs.push(y.on('resource:detected', (r: any) => { setDetectedResource(r); }));
     offs.push(y.on('clipboard:detected', ({ url }: any) => setClipboardDetected(url)));
+    offs.push(y.on('ext:tabCreate', ({ url }: any) => {
+      if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return;
+      addTab({ id: crypto.randomUUID(), url, title: 'New Tab', isLoading: false, isPrivate: false });
+      setPage('browser');
+    }));
+    offs.push(y.on('ext:notification', ({ title, body }: any) => pushToast({ title: String(title || 'Extension'), body })));
     return () => offs.forEach(o => o());
   }, []);
 

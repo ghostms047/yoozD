@@ -22,7 +22,12 @@ interface AppState {
   toasts: { id: string; title: string; body?: string }[];
   pushToast: (t: { title: string; body?: string }) => void;
   removeToast: (id: string) => void;
-  detectedResource: { url: string; contentDisposition?: string; contentType?: string } | null;
+  detectedResource: {
+    url: string;
+    contentDisposition?: string;
+    contentType?: string;
+    risk?: { risk: string; reasons: string[] };
+  } | null;
   setDetectedResource: (r: any) => void;
   detectedDownload: any | null;
   setDetectedDownload: (d: any) => void;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '../store';
-import { Home, Download, Globe, FolderSearch, Puzzle, Settings as SettingsIcon, Bookmark, History, Library as LibIcon } from 'lucide-react';
+import { Home, Download, Globe, Puzzle, Settings as SettingsIcon, Bookmark, History, Library as LibIcon, ShieldCheck } from 'lucide-react';
 
 const items = [
   { id: 'home', label: 'Home', icon: Home },
@@ -14,8 +14,9 @@ const items = [
 ];
 
 export default function Sidebar() {
-  const { page, setPage, downloads } = useStore();
+  const { page, setPage, downloads, settings } = useStore();
   const active = downloads.filter(d => d.status === 'downloading' || d.status === 'queued').length;
+  const mooshtaba = settings?.securityMode === 'mooshtaba';
   return (
     <aside className="w-60 shrink-0 bg-[var(--bg-2)] border-r border-[var(--border)] flex flex-col">
       <div className="px-4 py-4 flex items-center gap-2">
@@ -43,6 +44,16 @@ export default function Sidebar() {
           );
         })}
       </nav>
+      {mooshtaba && (
+        <button
+          onClick={() => setPage('settings')}
+          title="Mooshtaba security mode is active"
+          className="mx-3 mb-2 flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium"
+          style={{ background: 'rgba(0,245,160,0.12)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
+        >
+          <ShieldCheck size={14} /> 🛡 Mooshtaba
+        </button>
+      )}
       <div className="px-4 py-3 text-[11px] text-[var(--muted)] border-t border-[var(--border)]">
         Fast by nature. Smart by design.
       </div>

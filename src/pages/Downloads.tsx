@@ -68,8 +68,13 @@ function DownloadCard({ item, act, upsert }: any) {
             <span className="text-sm font-medium truncate">{item.filename}</span>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--panel-2)] text-[var(--muted)]">{item.category}</span>
             <span className={`text-[10px] px-2 py-0.5 rounded-full ${statusColor(item.status)}`}>{item.status}</span>
+            {item.risk === 'high' && <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400" title={(item.riskReasons || []).join(' • ')}>risky</span>}
+            {item.risk === 'medium' && <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400" title={(item.riskReasons || []).join(' • ')}>check</span>}
           </div>
           <div className="text-xs text-[var(--muted)] mt-1">{item.sourceDomain} • {formatBytes(item.totalSize)}</div>
+          {item.riskReasons && item.riskReasons.length > 0 && item.risk !== 'low' && (
+            <div className="text-[11px] text-[var(--warn)] mt-1">{item.riskReasons[0]}</div>
+          )}
           {item.status === 'downloading' && (
             <div className="mt-2">
               <div className="progress-bar"><div className="progress-fill" style={{ width: `${pct}%` }} /></div>

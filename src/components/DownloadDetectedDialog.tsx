@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../store';
-import { Download, X } from 'lucide-react';
+import { Download, X, AlertTriangle, ShieldAlert } from 'lucide-react';
 
 function filenameFromUrl(url: string): string {
   try {
@@ -23,10 +23,16 @@ export default function DownloadDetectedDialog() {
   const r = detectedResource;
   const filename = filenameFromUrl(r.url);
 
+  const riskInfo = r.risk && typeof r.risk === 'object' ? r.risk : null;
+  const riskLevel: string = riskInfo?.risk || 'low';
+  const riskReasons: string[] = Array.isArray(riskInfo?.reasons) ? riskInfo.reasons : [];
+
   const start = async () => {
     setBusy(true);
     try {
-      const item = await window.yoozD.downloads.enqueue({ url: r.url, filename });
+      // Let the main process resolve the real filename from Content-Disposition,
+      // MIME type and URL so the extension is never lost.
+      const item = await window.yoozD.downloads.enqueue({ url: r.url });
       upsertDownload(item);
       pushToast({ title: 'Download started', body: item.filename });
     } catch (e: any) {
@@ -52,9 +58,23 @@ export default function DownloadDetectedDialog() {
           <div className="text-[var(--muted)]">{typeLabel(r.contentType, r.url)}</div>
           <div className="text-[var(--muted)] text-xs break-all">{r.url}</div>
         </div>
+        {riskLevel !== 'low' && (
+          <div className={`mt-3 rounded-lg p-3 text-xs ${riskLevel === 'high' ? 'bg-red-500/10 border border-red-500/40' : 'bg-yellow-500/10 border border-yellow-500/40'}`}>
+            <div className={`flex items-center gap-2 font-medium ${riskLevel === 'high' ? 'text-[var(--danger)]' : 'text-[var(--warn)]'}`}>
+              {riskLevel === 'high' ? <ShieldAlert size={14} /> : <AlertTriangle size={14} />}
+              {riskLevel === 'high' ? 'Potentially dangerous file' : 'Check this file before opening'}
+            </div>
+            <ul className="list-disc pl-5 mt-1 text-[var(--muted)]">
+              {riskReasons.map((reason, i) => <li key={i}>{reason}</li>)}
+            </ul>
+            <div className="text-[var(--muted)] mt-1">yoozD will never run or open this file automatically.</div>
+          </div>
+        )}
         <div className="flex gap-2 mt-5 justify-end">
-          <button className="btn btn-ghost" onClick={() => setDetectedResource(null)}>Ignore</button>
-          <button className="btn btn-primary" onClick={start} disabled={busy}>{busy ? 'Starting...' : 'Download with yoozD'}</button>
+          <button className="btn btn-ghost" onClick={() => setDetectedResource(null)}>Cancel</button>
+          <button className="btn btn-primary" onClick={start} disabled={busy}>
+            {busy ? 'Starting...' : riskLevel === 'high' ? 'Download anyway' : 'Download with yoozD'}
+          </button>
         </div>
       </div>
     </div>

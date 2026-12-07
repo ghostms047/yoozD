@@ -5,7 +5,8 @@ import { sanitizeFilename, safeJoin, uniqueFilename, isPathInside } from '../ele
 describe('sanitizeFilename', () => {
   it('strips path separators', () => {
     expect(sanitizeFilename('../../etc/passwd')).not.toContain('/');
-    expect(sanitizeFilename('a\\b.exe')).toBe('ab.exe');
+    // Path segments are dropped rather than concatenated, and the extension is kept.
+    expect(sanitizeFilename('a\\b.exe')).toBe('b.exe');
   });
   it('returns download for empty', () => {
     expect(sanitizeFilename('')).toBe('download');
