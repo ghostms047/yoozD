@@ -1,65 +1,58 @@
 PHASE:
-Phase 3 — Real Testing & Windows Release
+Phase 4 — Windows Installer Release (direct .exe, no ZIP artifact)
 
-COMPLETED:
-- Audited project: Electron 33, Node 22 types, Vite 5, no prior packager. Added electron-builder 26.
-- Configured Windows build targets (nsis installer + portable, x64) and Linux AppImage; app name/product/executable yoozD; version 0.1.0; icon build/icon.png (from generated cheetah artwork).
-- Generated application icon (PNG, 1024x1024) from cheetah logo concept.
-- Real download engine testing against local Range-supporting HTTP server:
-  - 10MB multi-segment: 10 connections, integrity SHA256 match.
-  - 64MB high-segment: 64 connections, 64 segments, integrity match.
-  - Pause/resume exercised (throttled server), final integrity match.
-- Security hardening extended: Windows reserved names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) and invalid Windows filename chars handled in sanitizeFilename.
-- YDE runtime verified: storage get/set works, permission denial works (download denied without 'downloads'), malformed manifest rejected (unit tests).
-- Security regression unit tests added (Windows reserved names, invalid chars) + extension-runtime tests (5) = 21 tests total.
-- Packaging verified: `npm run pack` produced release/linux-unpacked (Electron app packaged). `npm run dist:win` attempted; failed due to missing wine (environment blocker) — config is valid.
-- Cleaned build artifacts from git tracking (dist, dist-electron, release gitignored).
+LATEST RESULT (verified):
+- Workflow: "Windows Installer" (.github/workflows/windows-build.yml)
+- Trigger commit: 7253eed20d685d49daa5728e77a6a32455cb1bc0
+- Workflow run: 47743937845 — SUCCESS
+- Release tag: v0.1.0-build2
+- Release URL: https://github.com/ghostms047/yoozD/releases/tag/v0.1.0-build2
+- Direct installer download:
+  https://github.com/ghostms047/yoozD/releases/download/v0.1.0-build2/yoozD-0.1.0-setup.exe
 
-FILES CHANGED:
-- package.json, .gitignore
-- electron/util.ts
-- tests/util.test.ts, tests/extension-runtime.test.ts
-- build/icon.png
-- CC_STATUS.txt
+VERIFIED ARTIFACT:
+- Asset name: yoozD-0.1.0-setup.exe
+- Size: 90,293,636 bytes (~86.1 MiB)
+- Content-Type: application/x-msdos-program
+- Downloaded anonymously: HTTP 200
+- File signature: PE32 executable (GUI) Intel 80386, for MS Windows,
+  Nullsoft Installer self-extracting archive — i.e. a raw .exe, NOT a ZIP.
+- Attached directly to the GitHub Release as the only asset.
 
-TESTS PASSED:
-- tsc --noEmit (renderer) PASS
-- tsc -p tsconfig.electron.json --noEmit PASS
-- vite build PASS
-- vitest run: 21/21 PASS
-- npm run pack (Linux unpacked) PASS
-- Download engine real tests: 10MB/64MB integrity PASS, pause/resume PASS
+WHAT WAS CHANGED:
+- Added .github/workflows/windows-build.yml ("Windows Installer"):
+  - Runs on windows-latest for pushes and workflow_dispatch.
+  - npm ci, npm run typecheck, npm test, then npm run dist:win.
+  - Verifies release/yoozD-0.1.0-setup.exe, copies it to dist/yoozD-0.1.0-setup.exe,
+    then publishes ONLY that raw .exe via softprops/action-gh-release@v2
+    with tag_name v0.1.0-build2 and permissions: contents: write.
+  - Does NOT use actions/upload-artifact for the Windows build.
+- .github/workflows/build.yml:
+  - Removed the Windows job that produced the ZIP artifact ("yoozD-windows").
+  - Removed the old tag-only release job that bundled multiple artifacts.
+  - Kept the Linux AppImage job, typecheck and tests.
+- package.json:
+  - dist:win changed to:
+    "npm run build && electron-builder --win nsis --x64 --publish never"
+  - Builds only the NSIS installer and disables electron-builder auto-publish
+    (the cause of the first failed attempt in the new workflow).
 
-TESTS FAILED:
-- npm run dist:win: FAILED — "wine process failed ENOENT" (wine not installed in sandbox; no sudo/root to install). Blocker is environment, not code.
+WHY THE FIRST ATTEMPT FAILED:
+- The new workflow called `npm run dist:win` while that script omitted
+  `--publish never`. electron-builder then attempted auto-publish and exited 1.
+  The previous known-good CI job used `--publish never`. Adding it fixed the build.
 
-NOT TESTED:
-- Full Electron GUI launch (blocked: missing libglib-2.0.so.0 and no display server / no root to install).
-- Windows .exe installer/portable artifact (blocked: no wine for cross-build).
-- Browser find-in-page/zoom/private-mode runtime (code present, no GUI to exercise).
-- Extension install via .yde zip in real app (runtime verified in node, not in Electron).
+CHECKS PASSED:
+- npm run typecheck: PASS
+- npm test: 21/21 PASS
+- npm run build (renderer + electron): PASS
+- GitHub Actions Windows job: PASS (all steps)
+- Installer uploaded and downloadable: PASS (raw .exe)
 
-BUILD STATUS:
-- TypeScript: PASS
-- Vite build: PASS
-- Vitest: 21/21 PASS
-- Linux packaged app: PASS (release/linux-unpacked, not committed)
-- Windows installer/portable: NOT BUILT (environment blocker: wine)
-
-WINDOWS ARTIFACT:
-- None produced in this environment. Build config is ready; run `npm run dist:win` on Windows or a CI runner with wine to produce yoozD-0.1.0-setup.exe and portable.
-
-KNOWN ISSUES:
-- Electron cannot launch in this sandbox (libglib-2.0 missing, no root).
-- Windows cross-build requires wine (not available).
-- Extension runtime uses Node vm (not a true security boundary); production should use isolated-vm or a separate process.
-- No code signing configured (expected for open-source).
-
-NEXT CLAUDE SHOULD:
-- Run `npm run dist:win` on Windows to produce real installer + portable and verify install/launch.
-- Test full GUI on Windows: navigation, browser, downloads, pause/resume, library, extensions.
-- Add code signing if releasing publicly.
-- Consider isolated-vm for extension sandboxing.
-- Bump version and create GitHub Release with artifacts.
-
-Commit meaningful progress.
+REMAINING ISSUES:
+- Installer is unsigned; Windows SmartScreen will show a warning
+  ("More info → Run anyway").
+- Portable EXE and AppImage are intentionally not attached to this release.
+- The helper branch "v0.1.0" (created by an earlier tag-push attempt) can be
+  deleted in the GitHub UI if not needed.
+- App has not been run/installed on a real Windows machine from this environment.
